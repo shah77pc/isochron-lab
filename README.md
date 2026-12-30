@@ -32,7 +32,34 @@ At each step size, LIF is fitted analytically to the measured HH mean period and
 
 *Figure 2. Measured fine-grid advances for the held-out pairs 0.23/0.59, 0.31/0.77, and 0.15/0.69 of the sham interval. Each uses +0.2 and −0.1 μA·ms/cm² in both orders, with 0.2 ms width. The horizontal line is zero advance. Exact values and the coarse-step comparison are in [paired-refinement.csv](results/paired-refinement.csv); the [chart generator](docs/presentation/paired-order-chart.mjs) reads that CSV.*
 
-These phases are outside the single-pulse grid. A direct prediction sums interpolated single-pulse advances; a composition prediction adjusts the second interpolation phase by the first predicted advance divided by the sham period. Predictions are withheld if they would require extrapolation or a missing trial. **Residual = observed pair advance − predicted advance.** The 12 valid fine-grid composition estimates have mean absolute residual **0.00493225 ms**. See [paired-pulses.csv](results/paired-pulses.csv) for the actual schedules, spike times, predictions, and residuals.
+These phases are outside the single-pulse grid. Each pair runs in both charge orders, with pulse onset rounded to the solver step:
+
+```mermaid
+flowchart LR
+    A["Sham spike anchor"] --> B["Round two held-out phase onsets"]
+    B --> C{"Charge order"}
+    C --> D["+0.2 then -0.1"]
+    C --> E["-0.1 then +0.2"]
+    D --> F["Next spike"]
+    E --> F
+    F --> G["Observed advance and composition residual"]
+```
+
+For each pulse, amplitude equals charge divided by the 0.2 ms width. Charge has units μA·ms/cm²; amplitude has units μA/cm². Let `A_q(φ)` denote linear interpolation of the measured single-pulse advance for charge `q` at realized phase `φ`. The paired prediction shifts the second phase using the first predicted advance:
+
+```math
+\Delta t_{\mathrm{obs}}=t_{\mathrm{sham}}-t_{\mathrm{pair}},\qquad
+\phi_{2,\mathrm{eff}}=\phi_{2}+\frac{A_{q_1}(\phi_1)}{T_{\mathrm{sham}}}
+```
+
+```math
+\Delta t_{\mathrm{pred}}=A_{q_1}(\phi_1)+A_{q_2}(\phi_{2,\mathrm{eff}}),\qquad
+r=\Delta t_{\mathrm{obs}}-\Delta t_{\mathrm{pred}}
+```
+
+All times, advances, and residuals are in ms; phases are fractions of the sham interval. Predictions remain null if interpolation would require a missing point or extrapolation.[^pair-limit] The 12 valid fine-grid composition estimates have mean absolute residual **0.00493225 ms**. [Paired-pulses.csv](results/paired-pulses.csv) contains the schedules, spike times, predictions, and residuals.
+
+[^pair-limit]: The ±0.10 ms rule below tests whether an advance has a distinguishable sign across numerical refinement. It is not a decision threshold for residual `r`.
 
 ## Numerical-resolution note
 
