@@ -1,6 +1,6 @@
 a2c2d57910ac63a754193a8bdadb696e73421b3cd7cd8ee4e43d4dacf4c9febc  ./LICENSE
 314d9d95edda75a2ad53cd418668a681020cbf2ef94623fb619e3858ef51e336  ./PROVENANCE.md
-6f1d11c3ccda8e153161526eb6d776839acd084413c718863764e5dbfd13b9df  ./README.md
+5209cd39f1f8c8e65e278d49bb9da8dd626539d0645c54ca40e6795949968d7d  ./README.md
 93151a3f24e203d33532fdbdc7da68ad2a25f2a91639d2467bb26e9b9dd94844  ./atlas.mjs
 78aa18c47f4a431ca2b31da116dada94c7c0be6f4b5cd05485ddaa889c883631  ./atlas.test.mjs
 f0d766c9662d689945312b991350f9c5ee612a1a8ce1a86eb584df192bc1a32c  ./hh.mjs
@@ -13,3 +13,5 @@ be2c4c29cf46adf8be9e13b07ddb0353ba1dedc9986153382f50d51302919efb  ./results/phas
 61a071ba166188538f1263fef2bd592c5dc66b95e4ecb628992990b8b0ef896d  ./results/refinement.csv
 d8ef3805a4a21c18693bcf760bb9fcf511cd868e8062d1da8a73f939808dfe3e  ./results/report.html
 2eb091924cdee68c6f50b681ea6ef0e712f3d0ac207551435487f59a5433e8cd  ./results/single-pulses.csv
+b456bc8ae4996efaa505fddbcded616c68d2b6671b8eec01789cff47d899a3b4  ./docs/presentation/paired-order-chart.mjs
+db07909addb7fdb42a316dc63d5102d5e5fa89b86da142484f9a993f0c15960c  ./docs/presentation/paired-order.svg

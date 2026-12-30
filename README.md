@@ -1,61 +1,62 @@
-# Timing Fidelity Atlas
+# Isochron Lab
+### Phase-response notebook for locally matched HH and LIF neurons
 
-**Research question:** when two neuron models have an locally matched tonic firing rate and local rate gain within stated tolerances, do weak perturbations produce the same next-event timing? This project tests that question with an explicit synthetic phase-response grid, held-out two-pulse order experiments, and numerical uncertainty checks. It is a standalone research prototype, not a generic neuron demo and not a claim of new neuroscience.
+**Question.** If Hodgkin–Huxley (HH) and leaky integrate-and-fire (LIF) models are calibrated to the same tonic firing rate and nearby rate gain, do weak pulses move their next spike by the same amount?
 
-## Reproduce
+The reference run matched both calibration settings. All 72 fine-grid cross-model single-pulse comparisons passed the numerical refinement check. **None had a response sign distinguishable in both models beyond the declared ±0.10 ms decision limit.** In this regime the experiment cannot establish robust sign disagreement; it does not establish model equivalence.
 
-Node.js 18+; no external package installation, remote service, experimental dataset, or browser build.
+## Phase-response record
+
+![Measured synthetic phase responses for LIF and HH. Horizontal axis: realized pulse phase as a fraction of each model's sham interval. Vertical axis: next-spike advance in milliseconds. Dotted lines mark the plus and minus 0.10 ms decision limits.](results/phase-response.svg)
+
+*Figure 1. Actual fine-grid responses to a +0.2 μA·ms/cm² pulse, 0.2 ms wide, with solver step 0.025 ms. Positive advance means an earlier next spike. Lines join measured phases for readability. HH crossings are sampled on the solver grid, so its 0.025 ms quantization appears as a jagged trace; it should not be read as a smooth biological curve.*
+
+The complete [single-pulse table](results/single-pulses.csv) also records charges −0.1 and +0.1 μA·ms/cm² and widths 0.2 and 0.4 ms at 12 predeclared phases. Each requested onset is rounded to the solver grid, and both requested and realized settings are retained. A trial begins immediately after its model's sham spike anchor. The outcome is **advance = sham next-spike time − perturbed next-spike time**, in milliseconds. An event is sought within 45 ms; a trial that spikes before its last pulse ends is unresolved rather than treated as having received the full charge. Missing outcomes remain null.
+
+## Calibration ledger
+
+| Check | Reference run |
+| --- | --- |
+| Tonic rates | HH measured and LIF fitted: **68.317677 Hz** at both step sizes, to six decimals |
+| HH local gain | **2.535473** at 0.05 ms; **2.534391 Hz/(μA/cm²)** at 0.025 ms |
+| LIF same-width secant gain error | **0.009431%** at 0.05 ms; **0.009423%** at 0.025 ms |
+| Successful settings | **2/2** |
+
+HH uses a classical single-compartment model at +10 μA/cm² tonic current and nearby ±0.5 μA/cm² levels. Each calibration run begins at the reference HH state, lasts 400 ms, and uses the final eight intervals only when period coefficient of variation is at most 1.5%. HH events are sampled upward 0 mV crossings.
+
+At each step size, LIF is fitted analytically to the measured HH mean period and centered local rate gain. Its time constant is fixed at 10 ms, refractory period at 2 ms, rest/reset at −65 mV, and threshold at −50 mV; baseline current, leak conductance, and capacitance are solved. The acceptance limits are 2% for rate and 5% for local gain, including a separate same-width secant check of the LIF analytical tangent. First sham intervals must agree within 2% or the calibration is excluded and the failure reported. The fitted baselines are model-specific: at 0.025 ms the LIF current is 46.75179 μA/cm² versus HH's 10 μA/cm², with LIF capacitance 22.36006 μF/cm². These are calibration values, not a claim of physical equivalence. [All parameters and shams](results/atlas.json) are recorded.
+
+## Held-out pulse order
+
+![Measured next-spike advances for three held-out phase pairs in both pulse orders, for LIF and HH at the 0.025 ms solver step. Circles show positive then negative charge; squares show negative then positive charge.](docs/presentation/paired-order.svg)
+
+*Figure 2. Measured fine-grid advances for the held-out pairs 0.23/0.59, 0.31/0.77, and 0.15/0.69 of the sham interval. Each uses +0.2 and −0.1 μA·ms/cm² in both orders, with 0.2 ms width. The horizontal line is zero advance. Exact values and the coarse-step comparison are in [paired-refinement.csv](results/paired-refinement.csv); the [chart generator](docs/presentation/paired-order-chart.mjs) reads that CSV.*
+
+These phases are outside the single-pulse grid. A direct prediction sums interpolated single-pulse advances; a composition prediction adjusts the second interpolation phase by the first predicted advance divided by the sham period. Predictions are withheld if they would require extrapolation or a missing trial. **Residual = observed pair advance − predicted advance.** The 12 valid fine-grid composition estimates have mean absolute residual **0.00493225 ms**. See [paired-pulses.csv](results/paired-pulses.csv) for the actual schedules, spike times, predictions, and residuals.
+
+## Numerical-resolution note
+
+The protocol repeats at **0.05 and 0.025 ms**, recalibrating at each step. A refinement difference at most **0.15 ms** is stable. A sign is distinguishable only when its shift magnitude exceeds **0.10 ms** and its sign agrees under refinement; cross-model sign discordance is assessed only when both signs qualify. These are numerical decision rules, not physiological thresholds.
+
+The reference run has **288/288 valid single-pulse trials** and **24/24 valid paired trials** across both steps. All 144 single and 12 paired refinement comparisons met the 0.15 ms rule. On the fine grid, mean absolute cross-model single-pulse difference is **0.0194698 ms**, with maximum **0.0885950 ms**. No comparison passes the both-model sign criterion. [Refinement records](results/refinement.csv), [paired refinement](results/paired-refinement.csv), and [cross-model comparisons](results/comparison.csv) show each outcome. The files supply event times, not full voltage waveforms.
+
+A fixed synthetic quote-update illustration maps two changes to the first predeclared held-out pair. Its next detector event is 14.63673 ms for LIF and 14.60000 ms for HH: a −0.03673 ms difference, below the declared decision limit. Both miss its illustrative 13.905625 ms deadline. This example is a timing analogy; it provides no evidence about actual market events or prediction. Its inputs and outputs are in [atlas.json](results/atlas.json).
+
+## Quick start
+
+Requires Node.js 18+. From the repository root:
 
 ```sh
 node --test atlas.test.mjs
 node atlas.mjs new-results
 ```
 
-Choose an entirely new output directory; the CLI uses exclusive writes to avoid replacing an earlier experiment. The checked-in `results/` directory contains actual synthetic computed data from the reference run. Open `results/report.html` directly in a browser or inspect `results/phase-response.svg`; the report is standalone HTML with an inline measured SVG and accessible tables. `results/phase-response.png` is a direct raster rendering of the measured SVG. Its links open the adjacent measured data files. Real browser or screen-reader review is not asserted.
+Choose a new output directory for each run; the CLI uses exclusive writes. The checked-in `results/` contains the computed reference run. Open [the standalone report](results/report.html) in a browser or inspect the [SVG](results/phase-response.svg), [PNG](results/phase-response.png), CSVs, and JSON directly. The report contains an inline measured SVG and tables. Browser and screen-reader rendering have not been independently reviewed.
 
-## Methods and controls
+`atlas.mjs` contains the calibration, LIF model, protocol, aggregation, CLI, and report renderer; `hh.mjs` contains the HH RK4 engine and sampled spike detector; `atlas.test.mjs` checks analytic, pulse-timing, interpolation, and measured-artifact replay behavior. [PROVENANCE.md](PROVENANCE.md) records code origin and authorship. [SHA256SUMS.txt](SHA256SUMS.txt) records the reference files.
 
-1. Classical single-compartment HH is simulated at a fixed +10 μA/cm² tonic current and nearby ±0.5 levels. Each run starts from the reference HH state, records 400 ms, and uses the final eight intervals only if period coefficient of variation is ≤1.5%. HH rates use sampled upward 0 mV crossings, so event resolution is finite.
-2. The LIF parameters are analytically calibrated to the HH measured mean period and centered local rate-gain estimate at each timestep. The fit fixes the LIF time constant 10 ms, refractory period 2 ms, rest/reset −65 mV and threshold −50 mV, then solves for baseline current, leak conductance and capacitance. Rates must match within 2%; LIF analytical tangent and separately verified same-width secant gain must agree with the HH gain estimate within 5%. The imposed baselines differ by model. This is a locally fitted abstraction, not a biophysical equivalence.
-3. Start each trial immediately after its model's sham spike anchor. Verify first sham intervals agree within 2%; otherwise exclude the calibration and show the failure. The model's no-pulse next-spike time is its sham period.
-4. Single probes: 12 predeclared phases, three charges (−0.1, +0.1, +0.2 μA·ms/cm²) and two widths (0.2/0.4 ms), with amplitude = charge/width. Onset rounds to the actual solver grid; requested/realized phase and pulse parameters are retained. Stimuli are rectangular, fixed signed charge, and otherwise at the calibrated baseline. Measure the next event in a 45-ms observation window. Advance = sham next time − perturbed next time; positive is advance. If a trial spikes before its last scheduled pulse ends, mark unresolved instead of claiming receipt of the full assigned charge.
-5. Held-out paired pulses: three phase pairs (0.23/0.59, 0.31/0.77, 0.15/0.69) not used by single-pulse grid; +0.2/−0.1 charges in both orders with width 0.2 ms. First-order predictions add interpolated single-pulse shifts; composition adjusts the second interpolation phase by the first predicted advance/sham period. Never extrapolate or substitute missing trials. Residual = observed pair shift − predicted shift.
-6. Repeat at 0.05 and 0.025 ms, each with its own calibration. Define numerical refinement stability as difference ≤0.15 ms. A sign is distinguishable only if shift magnitude exceeds 0.1 ms and sign agrees under refinement; sign discordance is assessed only when both models have stable, nonzero distinguishable signs. These are predeclared numerical decision limits, not physiological thresholds. Missing outcomes are null, not zero response.
-7. Report all requested trials, invalid cases, calibrated parameters, exact spike times, pulse schedules, shams, refinement differences and pair residuals. The data files are measured numerical event records; raw full voltage waveforms are not supplied because the primary quantity is spike timing.
+## Research context
 
-See [PROVENANCE.md](PROVENANCE.md) for code origin and authorship details.
+Phase resetting and transient-input response have established prior literature: [Ermentrout (1996)](https://doi.org/10.1162/neco.1996.8.5.979), [phase-response curves for transient inputs](https://doi.org/10.1152/jn.00359.2004), [two-stimulus phase resetting](https://pmc.ncbi.nlm.nih.gov/articles/PMC5360347/), the [original Hodgkin–Huxley paper](https://doi.org/10.1113/jphysiol.1952.sp004764), and the [EPFL Neuronal Dynamics explanation](https://neuronaldynamics.epfl.ch/online/Ch20.S2.html). Public implementation context includes [neuron-dynamics](https://github.com/nimaazamii/neuron-dynamics) and [neuromethods repositories](https://github.com/orgs/neuromethods/repositories). The specific calibration, holdout, and uncertainty protocol here makes a bounded computational comparison; it makes no global novelty or biological validation claim. A stronger-pulse or finer-detector study would require its own predeclared protocol.
 
-## Actual reference run
-
-- **2/2** calibration settings succeeded. HH measured and LIF fitted rates matched locally within the 2% tolerance (both 68.317677 Hz to six decimals); HH local gain was 2.53547 and 2.53439 Hz per μA/cm² (coarse/fine). LIF same-width secant gain relative errors were 0.0000943116 and 0.0000942311 as fractions (0.009431% and 0.009423%). At fine dt, fitted LIF baseline current was 46.75179 vs HH 10 μA/cm², so the fitted LIF capacitance 22.36006 μF/cm² and leak are illustrative calibration values.
-- **288/288** single-pulse trials valid; **24/24** paired trials valid. All 144 single and 12 paired numerical refinement comparisons met the 0.15 ms criterion.
-- All **72** fine-grid cross-model comparisons were refinement-stable. Mean absolute cross-model shift difference **0.0194698 ms**, maximum **0.0885950 ms**. **Zero** comparisons had both model signs distinguishable beyond the 0.1 ms uncertainty threshold, so no robust sign comparison can be made; this does not mean zero true differences. The measured chart marks the ±0.1 ms decision limits.
-- Fine-grid held-out composition residual MAE **0.00493225 ms** across 12 valid estimates. A small numerical residual is not biological validation.
-- The fixed fictional quote-update example maps two synthetic quote changes to the predeclared first held-out pair, not a selected favorable outcome. Both models produced one next detector event, LIF 14.63673 ms and HH 14.60000 ms. Difference −0.03673 ms is below the declared uncertainty; both miss the illustrative deadline 13.905625 ms. It does not establish meaningful divergence and says nothing about actual market events, price prediction, financial performance or trading.
-
-This is a scientifically useful **null/inconclusive timing-disagreement result within the chosen weak-pulse regime and resolution**. It does not prove abstraction equivalence beyond these conditions. Stronger pulses, a finer detector, broader calibration or different models would be a separate preregistered follow-up, not a reason to search for a favorable result here.
-
-## Files
-
-| File | Purpose |
-|---|---|
-| `atlas.mjs` | Calibration, LIF reference, experimental protocol, aggregation, CLI and report renderer |
-| `hh.mjs` | HH RK4 engine and sampled spike detector; origin documented in `PROVENANCE.md` |
-| `atlas.test.mjs` | Analytic, pulse timing, interpolation and measured artifact replay checks |
-| `PROVENANCE.md`, `LICENSE` | Code origin, authorship and license |
-| `results/atlas.json` | Complete actual settings, calibration, sham, raw/derived event rows, paired checks, limits and fictional quote illustration |
-| `results/single-pulses.csv` | All requested single-pulse outcomes, including raw event times |
-| `results/paired-pulses.csv` | Actual held-out probe timings and observed/predicted residuals |
-| `results/refinement.csv`, `paired-refinement.csv`, `comparison.csv` | Full step-refinement and cross-model comparisons |
-| `results/phase-response.svg`, `results/phase-response.png`, `results/report.html` | Standalone measured chart, PNG rendering and report |
-
-## Scientific context and limits
-
-- B. Ermentrout (1996), *Type I membranes, phase resetting curves, and synchrony*: [DOI](https://doi.org/10.1162/neco.1996.8.5.979).
-- Reyes/Fetz and related phase-response work discussed by the authors of *Phase-Response Curves Give the Responses of Neurons to Transient Inputs*, [DOI](https://doi.org/10.1152/jn.00359.2004).
-- Established two-stimulus phase-resetting work: [A generalized phase resetting method for phase-locked modes prediction](https://pmc.ncbi.nlm.nih.gov/articles/PMC5360347/).
-- Hodgkin–Huxley classical model: [1952 paper](https://doi.org/10.1113/jphysiol.1952.sp004764). [EPFL Neuronal Dynamics phase-response explanation](https://neuronaldynamics.epfl.ch/online/Ch20.S2.html).
-- Public prior art includes [neuron-dynamics](https://github.com/nimaazamii/neuron-dynamics), with LIF/HH, exact updates, firing rates and timestep checks, and [neuromethods repositories](https://github.com/orgs/neuromethods/repositories) including adaptive IF phase-response methods.
-
-The contribution is this specific reproducible calibration/holdout/uncertainty experiment, not global novelty. Deterministic single-compartment simulations are not experimentally grounded target-cell fits, cognitive models, biological diagnoses, market models, price forecasts, or investment advice. No real data, model training, device integration, credentials or external services are involved. This package is released under the MIT License; see `LICENSE`.
-
+Code is released under the [MIT License](LICENSE). The computational records use synthetic inputs, with no experimental recordings, external datasets, device integration, model training, or external services.
