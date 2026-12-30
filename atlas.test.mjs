@@ -3,6 +3,29 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DESIGN, fitLif, lifPeriod, simulateLif, pulseSchedule, interpolate, runAtlas } from './atlas.mjs';
 const near=(a,b,t)=>assert.ok(Math.abs(a-b)<=t, a+' vs '+b);
+// Preserve exact structure and decisions while allowing tiny cross-runtime FP drift.
+function measuredEqual(actual, expected, path = 'root') {
+  if (typeof expected === 'number') {
+    assert.equal(typeof actual, 'number', path);
+    assert.ok(Number.isFinite(actual) && Number.isFinite(expected), path + ': non-finite value');
+    assert.ok(Math.abs(actual - expected) <= 1e-9,
+      path + ': ' + actual + ' vs ' + expected);
+    return;
+  }
+  if (Array.isArray(expected)) {
+    assert.ok(Array.isArray(actual), path + ': expected array');
+    assert.equal(actual.length, expected.length, path + ': array length');
+    expected.forEach((value, index) => measuredEqual(actual[index], value, path + '[' + index + ']'));
+    return;
+  }
+  if (expected !== null && typeof expected === 'object') {
+    assert.ok(actual !== null && typeof actual === 'object' && !Array.isArray(actual), path + ': expected object');
+    assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort(), path + ': keys');
+    for (const key of Object.keys(expected)) measuredEqual(actual[key], expected[key], path + '.' + key);
+    return;
+  }
+  assert.deepEqual(actual, expected, path);
+}
 test('rate and derivative gain calibration recovers target; rejects unidentifiable inputs',()=>{
  const p=fitLif(15,3);
  near(lifPeriod(p.baselineCurrent,p),15,1e-10);
@@ -33,7 +56,7 @@ test('composition interpolation is linear only inside valid measured phase suppo
 test('actual experiment deterministic, bounded, complete data and uncertainty handling',async()=>{
  const expected=JSON.parse(await readFile(new URL('./results/atlas.json',import.meta.url),'utf8'));
  const actual=runAtlas();
- assert.deepEqual(actual,expected,'saved measured artifact exact deterministic replay');
+ measuredEqual(actual,expected);
  assert.equal(actual.design.phases.length,12);
  assert.equal(actual.summary.calibrationOk,2);
  assert.equal(actual.summary.singleTrials,2*2*12*3*2);
